@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" class="alt-theme" data-theme="editorial">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment Processing in NetSuite: Interactive Walkthrough | Rishi Shah</title>
+<meta name="description" content="Free interactive walkthrough of how payments are processed in NetSuite: external checkout, Sales Order to Cash Sale, Customer Deposit to Invoice and Invoice to Customer Payment, with record screens, payment events, GL impact and refunds.">
+<meta name="author" content="Rishi Shah">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="canonical" href="https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/">
+<meta property="og:title" content="Payment Processing in NetSuite: Interactive Walkthrough | Rishi Shah">
+<meta property="og:description" content="Free interactive walkthrough of how payments are processed in NetSuite: external checkout, Sales Order to Cash Sale, Customer Deposit to Invoice and Invoice to Customer Payment, with record screens, payment events, GL impact and refunds.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/">
+<meta property="og:site_name" content="Rishi Shah">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Payment Processing in NetSuite: Interactive Walkthrough | Rishi Shah">
+<meta name="twitter:description" content="Free interactive walkthrough of how payments are processed in NetSuite: external checkout, Sales Order to Cash Sale, Customer Deposit to Invoice and Invoice to Customer Payment, with record screens, payment events, GL impact and refunds.">
+<meta property="og:image" content="https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/preview.png">
+<meta name="twitter:image" content="https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/preview.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://rishirajeshshah.github.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Resources",
+      "item": "https://rishirajeshshah.github.io/resources/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Payment Processing in NetSuite",
+      "item": "https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "@id": "https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/#resource",
+  "name": "Payment Processing in NetSuite",
+  "headline": "Payment Processing in NetSuite: Interactive Walkthrough",
+  "description": "Free interactive walkthrough of how payments are processed in NetSuite: external checkout, Sales Order to Cash Sale, Customer Deposit to Invoice and Invoice to Customer Payment, with record screens, payment events, GL impact and refunds.",
+  "url": "https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/",
+  "image": "https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/preview.png",
+  "learningResourceType": "Interactive walkthrough",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "datePublished": "2026-11-29",
+  "author": {
+    "@type": "Person",
+    "@id": "https://rishirajeshshah.github.io/#person",
+    "name": "Rishi Shah",
+    "url": "https://rishirajeshshah.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/rr8shah/"
+    ]
+  },
+  "publisher": {
+    "@type": "Person",
+    "@id": "https://rishirajeshshah.github.io/#person",
+    "name": "Rishi Shah",
+    "url": "https://rishirajeshshah.github.io/",
+    "sameAs": [
+      "https://www.linkedin.com/in/rr8shah/"
+    ]
+  },
+  "audience": {
+    "@type": "Audience",
+    "audienceType": "Finance, accounts receivable and NetSuite teams at enterprise and mid-market companies"
+  },
+  "teaches": [
+    "How card authorization, capture and refunds work in NetSuite",
+    "External checkout with Record External Event handling mode",
+    "Sales Order to Cash Sale payment flow",
+    "Customer Deposit and Deposit Application",
+    "Invoice to Customer Payment with pay links",
+    "GL impact of payment transactions",
+    "Matching processor settlements to NetSuite Deposits"
+  ],
+  "keywords": "NetSuite payment processing, NetSuite Cash Sale, NetSuite Customer Deposit, NetSuite Customer Payment, NetSuite payment events, NetSuite refunds, SuitePayments, payment gateway, external checkout"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What payment flows does NetSuite support?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The common flows are an external checkout where the card is authorized outside NetSuite and captured on a Cash Sale, a Sales Order that is authorized on approval and captured on a Cash Sale after Item Fulfillment, a Customer Deposit taken up front and applied to the Invoice, and an Invoice paid later through a Customer Payment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a card authorization post to the general ledger in NetSuite?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. An authorization only holds funds on the customer's card and is recorded as a Payment Event. The GL impact happens on the capture or sale transaction, such as the Cash Sale, Customer Deposit or Customer Payment."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the Record External Event handling mode?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It records a payment operation that already happened outside NetSuite, for example an authorization run by an ecommerce storefront, without sending it to the gateway again. NetSuite can then capture and refund against it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is a Customer Deposit applied to an Invoice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "When the Customer Deposit is linked to the Sales Order, billing the order creates the Invoice and a Deposit Application that applies the deposit. The amount moves out of the Customer Deposits liability and only the balance remains due."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do card refunds work in NetSuite?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a Cash Sale, a Return Authorization and Item Receipt lead to a Cash Refund. For an Invoice, a Credit Memo leads to a Customer Refund. In both cases the refund references the original payment so the money goes back to the same card."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should one Deposit equal one settlement batch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The processor funds the bank once per batch, net of fees. Building one NetSuite Deposit per batch, with the fee booked as Cash Back to a fees account, makes the deposit match the bank line exactly."
+      }
+    }
+  ]
+}
+</script>
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='28' text-anchor='middle' fill='%235eead4'%3ERS%3C/text%3E%3C/svg%3E">
+<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<header id="top">
+  <div class="wrap nav">
+    <a href="/" class="brand"><span class="mono">RS</span>Rishi Shah</a>
+    <button class="burger" aria-label="Open menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="links" aria-label="Primary">
+      <a href="/about/">About</a>
+      <a href="/netsuite/">NetSuite</a>
+      <a href="/ai/">AI</a>
+      <a href="/projects/">Projects</a>
+      <a href="/resources/" aria-current="page">Resources</a>
+      <a href="/contact/" class="btn primary sm">Get in touch</a>
+    </nav>
+  </div>
+</header>
+
+<main id="home">
+<section id="resource" class="first">
+  <div class="wrap">
+    <div class="crumbs"><a href="/">Home</a> / <a href="/resources/">Resources</a> / Payment Processing in NetSuite</div>
+    <div class="feature">
+      <div>
+        <span class="kicker">Free interactive walkthrough</span>
+        <h1 style="font-size:clamp(34px,4.8vw,58px);margin:14px 0 18px">Payment Processing in NetSuite</h1>
+        <p style="color:var(--muted);font-size:18px;max-width:56ch">See how payments are processed inside NetSuite, from authorization to capture, deposit and refund. Pick a business use case and watch each record fill in, step by step, with the payment events and GL impact.</p>
+        <div class="cta"><a class="btn primary" href="#get">Get free access
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </div>
+      <img src="preview.png" alt="Walkthrough screen showing a Cash Sale record, its payment events and GL impact next to a swim-lane flow diagram" width="1200" height="630">
+    </div>
+  </div>
+</section>
+
+<section id="flows" class="alt">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="kicker">What's inside</span>
+      <h2>Four payment flows, four business use cases.</h2>
+      <p>Each flow shows who does what, the NetSuite record it creates, the call to the payment gateway, and the journal entry. Turn on refunds, or simulate a declined card.</p>
+    </div>
+    <div class="flowlist">
+<article class="card rv"><span class="kicker">Ecommerce Retail</span><h3>External checkout</h3><p class="chain">Storefront authorization → Sales Order → Item Fulfillment → Cash Sale (capture) → Deposit</p><p>Orders are placed on an external storefront where the card is authorized. The order integration creates the Sales Order in NetSuite with the authorization recorded as an external event, and NetSuite captures on the Cash Sale after fulfillment and owns refunds.</p></article>
+<article class="card rv"><span class="kicker">Wholesale &amp; Distribution</span><h3>Sales Order to Cash Sale</h3><p class="chain">Sales Order (authorize) → Item Fulfillment → Cash Sale (capture) → Deposit</p><p>A sales rep enters the order and selects a saved Payment Instrument. NetSuite authorizes when the order is approved, puts declines on Payment Hold, and captures when the shipped lines are billed.</p></article>
+<article class="card rv"><span class="kicker">Made-to-Order &amp; Projects</span><h3>Customer Deposit to Invoice</h3><p class="chain">Sales Order → Customer Deposit (sale) → Item Fulfillment → Invoice + Deposit Application → Customer Payment</p><p>The customer pays a deposit before work starts. The Customer Deposit is held as a liability and applied to the Invoice automatically, so only the balance stays due.</p></article>
+<article class="card rv"><span class="kicker">B2B on Credit Terms</span><h3>Invoice to Customer Payment</h3><p class="chain">Invoice → email with pay link → Customer Payment → Deposit</p><p>Goods ship first and the customer pays the invoice on terms through a pay link, portal or autopay. The Customer Payment is applied to the invoice and settles with the processor batch.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="get">
+  <div class="wrap gate">
+    <div class="prose">
+      <span class="kicker">Get free access</span>
+      <h2 style="margin-top:12px">Open the walkthrough</h2>
+      <p>Tell me a little about you and the walkthrough opens right away. It runs in your browser, with nothing to install.</p>
+      <ul>
+        <li>Record screens: Sales Order, Cash Sale, Customer Deposit, Invoice, Customer Payment, Return Authorization, Cash Refund, Credit Memo, Customer Refund and Deposit</li>
+        <li>Payment events with operation, handling mode and result</li>
+        <li>GL impact for every posting transaction</li>
+        <li>Gateway, settlement and bank deposit steps</li>
+      </ul>
+    </div>
+    <div id="gatebox">
+      <form class="form" id="leadForm" novalidate>
+        <div class="row2">
+          <label for="f-name">Name<input type="text" id="f-name" name="name" autocomplete="name" required></label>
+          <label for="f-email">Work email<input type="email" id="f-email" name="email" autocomplete="email" required></label>
+        </div>
+        <div class="row2">
+          <label for="f-company">Company<input type="text" id="f-company" name="company" autocomplete="organization" required></label>
+          <label for="f-role">Your role
+            <select id="f-role" name="role" required>
+              <option value="">Choose one</option>
+              <option>Finance or accounting</option>
+              <option>Accounts receivable or collections</option>
+              <option>NetSuite administrator</option>
+              <option>NetSuite developer or consultant</option>
+              <option>Product or IT leader</option>
+              <option>Other</option>
+            </select></label>
+        </div>
+        <label class="hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" id="f-consent" name="consent"> Email me when new free resources are published. You can unsubscribe at any time.</label>
+        <button class="btn primary" type="submit" id="f-submit">Get free access</button>
+        <p class="err" id="f-err" role="alert"></p>
+        <p class="fine">Your details are used to give you access and, if you tick the box, to send new resources. See the <a href="/privacy/">privacy note</a>.</p>
+      </form>
+      <div class="unlocked" id="unlocked" hidden>
+        <span class="kicker">You're in</span>
+        <h3>The walkthrough is ready.</h3>
+        <p style="color:var(--muted)">It opens in this tab. Pick a use case at the top and press Play.</p>
+        <div class="cta" style="margin-top:6px"><a class="btn primary" href="walkthrough/">Open the walkthrough
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="alt">
+  <div class="wrap prose faq">
+    <span class="kicker">FAQ</span>
+    <h2 style="margin-top:12px">Payment processing in NetSuite: common questions</h2>
+<details><summary>What payment flows does NetSuite support?</summary><p>The common flows are an external checkout where the card is authorized outside NetSuite and captured on a Cash Sale, a Sales Order that is authorized on approval and captured on a Cash Sale after Item Fulfillment, a Customer Deposit taken up front and applied to the Invoice, and an Invoice paid later through a Customer Payment.</p></details>
+<details><summary>Does a card authorization post to the general ledger in NetSuite?</summary><p>No. An authorization only holds funds on the customer's card and is recorded as a Payment Event. The GL impact happens on the capture or sale transaction, such as the Cash Sale, Customer Deposit or Customer Payment.</p></details>
+<details><summary>What is the Record External Event handling mode?</summary><p>It records a payment operation that already happened outside NetSuite, for example an authorization run by an ecommerce storefront, without sending it to the gateway again. NetSuite can then capture and refund against it.</p></details>
+<details><summary>How is a Customer Deposit applied to an Invoice?</summary><p>When the Customer Deposit is linked to the Sales Order, billing the order creates the Invoice and a Deposit Application that applies the deposit. The amount moves out of the Customer Deposits liability and only the balance remains due.</p></details>
+<details><summary>How do card refunds work in NetSuite?</summary><p>For a Cash Sale, a Return Authorization and Item Receipt lead to a Cash Refund. For an Invoice, a Credit Memo leads to a Customer Refund. In both cases the refund references the original payment so the money goes back to the same card.</p></details>
+<details><summary>Why should one Deposit equal one settlement batch?</summary><p>The processor funds the bank once per batch, net of fees. Building one NetSuite Deposit per batch, with the fee booked as Cash Back to a fees account, makes the deposit match the bank line exactly.</p></details>
+    <p class="note">Independent educational resource by Rishi Shah. Screens are illustrations modeled on NetSuite record layouts, with example data. Not affiliated with or endorsed by Oracle NetSuite or any employer. Field names can vary by account and release.</p>
+  </div>
+</section>
+
+<script>
+(function(){
+  /* Paste the Google Apps Script web app URL here (see setup notes). */
+  var LEAD_ENDPOINT = '';
+  var KEY = 'rs_unlock_ppn';
+  var form = document.getElementById('leadForm'), box = document.getElementById('unlocked'), err = document.getElementById('f-err');
+  function unlock(){ form.hidden = true; box.hidden = false; }
+  try { if (localStorage.getItem(KEY)) unlock(); } catch(e) {}
+  var q = new URLSearchParams(location.search);
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault(); err.textContent = '';
+    var d = {
+      name: form.name.value.trim(), email: form.email.value.trim(), company: form.company.value.trim(), role: form.role.value,
+      consent: document.getElementById('f-consent').checked, website: form.website.value,
+      resource: 'Payment Processing in NetSuite', page: location.pathname, referrer: document.referrer,
+      utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || ''
+    };
+    if (!d.name || !d.company || !d.role) { err.textContent = 'Please fill in your name, company and role.'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { err.textContent = 'Please enter a valid work email.'; return; }
+    var btn = document.getElementById('f-submit'); btn.disabled = true; btn.textContent = 'Opening…';
+    var done = function(){ try { localStorage.setItem(KEY, '1'); } catch(e) {} unlock(); };
+    if (!LEAD_ENDPOINT) { done(); return; }
+    fetch(LEAD_ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+      .then(done).catch(function(){ btn.disabled = false; btn.textContent = 'Get free access'; err.textContent = 'That did not go through. Check your connection and try again.'; });
+  });
+})();
+</script>
+</main>
+
+<footer>
+  <div class="wrap"><span>© <span id="yr">2026</span> Rishi Shah</span><span><a href="/resources/">Free resources</a> · <a href="/privacy/">Privacy</a> · <a href="/llms.txt">llms.txt</a></span></div>
+</footer>
+
+<script src="/assets/site.js"></script>
+</body>
+</html>

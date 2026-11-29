@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /resources/payment-processing-in-netsuite/walkthrough/
 
 Sitemap: https://rishirajeshshah.github.io/sitemap.xml

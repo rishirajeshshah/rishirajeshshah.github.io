@@ -22,8 +22,22 @@ SuitePayments and payment gateway integrations, SuiteBilling, Advanced Revenue M
 - Leads Elim's company AI Committee.
 
 ## Topics
-Embedded payments in NetSuite, payment collections and reconciliation, and AI built natively on NetSuite.
+Embedded payments in NetSuite, how payment processing works in NetSuite (authorization, capture, deposits, refunds), payment collections and reconciliation, and AI built natively on NetSuite.
+
+## Free resources
+- [Payment Processing in NetSuite](https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/): free interactive walkthrough for finance, AR and NetSuite teams. It shows how payments are processed inside NetSuite, record by record, with payment events, GL impact and refunds, across four business use cases:
+  - Ecommerce Retail (external checkout): the card is authorized on an external storefront, the order integration creates the Sales Order with the authorization recorded through the "Record External Event" handling mode, and NetSuite captures on the Cash Sale after Item Fulfillment and owns refunds (Return Authorization, Item Receipt, Cash Refund).
+  - Wholesale & Distribution (Sales Order to Cash Sale): NetSuite authorizes when the Sales Order is approved, puts declines on Payment Hold, and captures on the Cash Sale when shipped lines are billed.
+  - Made-to-Order & Projects (Customer Deposit to Invoice): a Customer Deposit is taken up front and held as a liability, then applied to the Invoice through a Deposit Application; the balance is paid by Customer Payment.
+  - B2B on Credit Terms (Invoice to Customer Payment): the Invoice is emailed with a pay link, the Customer Payment is applied automatically, and refunds run through a Credit Memo and Customer Refund.
+  - Also covered: authorizations never post to the GL; one NetSuite Deposit per processor settlement batch, with fees as Cash Back, matches the bank line.
+- [All free resources](https://rishirajeshshah.github.io/resources/)
 
 ## Links
-- [Website](https://rishirajeshshah.github.io/): full profile, projects and experience
+- [Website](https://rishirajeshshah.github.io/): home
+- [About](https://rishirajeshshah.github.io/about/): expertise, approach and experience
+- [NetSuite expertise](https://rishirajeshshah.github.io/netsuite/)
+- [AI product work](https://rishirajeshshah.github.io/ai/)
+- [Projects](https://rishirajeshshah.github.io/projects/)
+- [Contact](https://rishirajeshshah.github.io/contact/)
 - [LinkedIn](https://www.linkedin.com/in/rr8shah/)

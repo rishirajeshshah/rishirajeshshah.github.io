@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://rishirajeshshah.github.io/resources/payment-processing-in-netsuite/">
+<script>try{if(!localStorage.getItem('rs_unlock_ppn')){location.replace('/resources/payment-processing-in-netsuite/#get');}}catch(e){}</script>
+<title>Payment Processing in NetSuite</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: title, flow picker and transport controls on top; a compact swim-lane sequence on the left,
+   and on the right a sticky "screen" that shows the record form (or gateway/email/bank view) each step touches. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#16202b; --muted:#5a6776; --line:#d8dee6;
+  --accent:#0b6e8a; --on-accent:#ffffff; --refund:#b23a4e; --ok:#1d7a4c; --warn:#9a5c00; --bad:#b23a4e;
+  --l-cust:#5a6776; --l-store:#7448b0; --l-ns:#1f5fae; --l-gw:#a86200; --l-bank:#25784f;
+  --form-bar:#2b3a4c; --form-bar-ink:#e9eef4; --form-head:#eef2f6; --form-sub:#f6f8fa; --field-label:#6a7685;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1319; --surface:#151c24; --ink:#e5eaf0; --muted:#94a2b2; --line:#2a3541;
+  --accent:#4fb4d3; --on-accent:#06212a; --refund:#ee7d8e; --ok:#5cc392; --warn:#e2a843; --bad:#ee7d8e;
+  --l-cust:#94a2b2; --l-store:#b596e8; --l-ns:#72a5ee; --l-gw:#e2a843; --l-bank:#5cc392;
+  --form-bar:#0a0f14; --form-bar-ink:#c9d3de; --form-head:#1b2530; --form-sub:#18212b; --field-label:#8d9bab; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --surface:#151c24; --ink:#e5eaf0; --muted:#94a2b2; --line:#2a3541;
+  --accent:#4fb4d3; --on-accent:#06212a; --refund:#ee7d8e; --ok:#5cc392; --warn:#e2a843; --bad:#ee7d8e;
+  --l-cust:#94a2b2; --l-store:#b596e8; --l-ns:#72a5ee; --l-gw:#e2a843; --l-bank:#5cc392;
+  --form-bar:#0a0f14; --form-bar-ink:#c9d3de; --form-head:#1b2530; --form-sub:#18212b; --field-label:#8d9bab; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+.wrap{max-width:1320px;margin:0 auto;padding-block:24px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+header h1{margin:0;font-size:clamp(24px,3.2vw,34px);font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted);max-width:66ch}
+
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:760px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tab{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);border-radius:10px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tab:hover{border-color:var(--muted)}
+.tab[aria-selected="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tab .k{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.06em}
+.tab .n{font-weight:600}
+.tab .s{font-size:12px;color:var(--muted)}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{font:inherit;font-weight:500;padding:7px 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);min-width:84px}
+.btn:disabled{opacity:.45;cursor:default}
+.opt{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;padding:0 4px}
+.opt select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.progress{flex:1 1 140px;height:4px;background:var(--line);border-radius:4px;overflow:hidden;min-width:100px}
+#bar{height:100%;width:0;background:var(--accent);transition:width .35s}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,640px);gap:16px;align-items:start}
+@media (max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 4px;min-width:0}
+.scroll{overflow-x:auto}
+#seq{display:block;width:100%;min-width:560px;height:auto}
+#seq text{font-family:var(--sans)}
+.band{fill:var(--l-ns);opacity:.08}
+.bandLabel{font-size:10px;font-weight:700;letter-spacing:.14em;fill:var(--l-ns);opacity:.8}
+.life{stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+.lane-cust{color:var(--l-cust)} .lane-store{color:var(--l-store)} .lane-ns{color:var(--l-ns)}
+.lane-gw{color:var(--l-gw)} .lane-bank{color:var(--l-bank)}
+.laneName{font-weight:600;font-size:12.5px;fill:currentColor}
+.laneSub{font-size:10px;fill:var(--muted)}
+.lane.unused{opacity:.3}
+.step{cursor:pointer;transition:opacity .3s}
+.step path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.step polygon{fill:currentColor}
+.step .lbl{font-size:12px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.step .num{font-size:10.5px;fill:var(--muted);font-family:var(--mono)}
+.step.future{opacity:.18}
+.step.cur path{stroke-width:2.6}
+.step.cur .lbl{font-weight:600}
+.step.cur .num{fill:var(--accent);font-weight:600}
+.step.bad path{stroke:var(--bad)} .step.bad polygon{fill:var(--bad)}
+.hl{fill:var(--accent);opacity:.09}
+.dot{fill:currentColor;stroke:var(--surface);stroke-width:2.5}
+.divider{stroke:var(--refund);stroke-width:1.2;stroke-dasharray:6 5}
+.divLabel{fill:var(--refund);font-size:10px;font-weight:700;letter-spacing:.14em}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:1181px){.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.now{border-color:var(--accent)}
+.nowTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.phase{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.phase.refund{color:var(--refund)}
+.nowLabel{font-size:17px;font-weight:600;margin:4px 0 2px;text-wrap:balance}
+.nowNote{margin:0;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:inherit;font-family:var(--mono);font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block}
+.chip i.done{background:var(--ok)} .chip i.bad{background:var(--bad)}
+.chip[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* --- mock screens --- */
+.screen{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);min-width:0}
+.screen.enter{animation:enter .35s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bar{display:flex;align-items:center;gap:10px;background:var(--form-bar);color:var(--form-bar-ink);padding:7px 12px;font-size:12px}
+.bar .dots{display:inline-flex;gap:5px}
+.bar .dots b{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.35;display:inline-block}
+.bar .where{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.bar .mock{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 14px 8px;background:var(--form-head);border-bottom:1px solid var(--line)}
+.rtype{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.rid{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:2px}
+.rid b{color:var(--ink);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.acts span{font-size:12px;font-weight:500;padding:4px 10px;border-radius:5px;border:1px solid var(--line);background:var(--form-sub);color:var(--ink)}
+.acts span:first-child{background:var(--l-ns);border-color:var(--l-ns);color:var(--surface)}
+.body{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px}
+@media (max-width:560px){.body{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;align-content:start}
+.f{min-width:0}
+.f .k{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--field-label)}
+.f .v{font-size:13px;border-bottom:1px dotted var(--line);padding:1px 0 3px;overflow-wrap:anywhere}
+.f .v.link{color:var(--l-ns);font-family:var(--mono);font-size:12.5px}
+.sum{border:1px solid var(--line);border-radius:8px;padding:8px 10px;align-self:start;background:var(--form-sub)}
+.sum h4{margin:0 0 6px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--field-label)}
+.sum .row{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}
+.sum .row span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sum .row.total{border-top:1px solid var(--line);margin-top:4px;padding-top:5px;font-weight:600}
+.subtabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+.subtabs button{font:inherit;font-size:12.5px;font-weight:500;padding:8px 10px;border:0;background:none;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap}
+.subtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--l-ns)}
+.tabbody{padding:10px 14px 14px;min-height:120px;overflow-x:auto}
+.tabbody.enter{animation:enter .3s ease-out}
+.tabbody table{width:100%;border-collapse:collapse;font-size:12px}
+.tabbody th{text-align:left;font-weight:600;color:var(--field-label);background:var(--form-sub);padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tabbody td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tabbody td.n,.tabbody th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tabbody td.cr{padding-left:22px}
+.tabbody .mono{font-family:var(--mono)}
+.empty{color:var(--muted);font-size:13px;margin:0}
+.pill{font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;
+  color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.pill.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.pill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.pill.big{font-size:12px;padding:4px 11px}
+@keyframes flash{0%{background:color-mix(in srgb,var(--accent) 30%,transparent)}100%{background:transparent}}
+.flash{animation:flash 2s ease-out}
+.pill.flash{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+.newrow td{animation:flash 2s ease-out}
+
+/* other screens */
+.pane{padding:16px}
+.pane h3{margin:0 0 10px;font-size:15px}
+.co{max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.co .line{display:flex;justify-content:space-between;font-size:13px}
+.co .input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:13px;background:var(--form-sub)}
+.co .pay{background:var(--l-store);color:var(--surface);text-align:center;border-radius:8px;padding:10px;font-weight:600}
+.co .pay.press{animation:press .9s ease-out}
+@keyframes press{0%{transform:scale(1)}30%{transform:scale(.96)}100%{transform:scale(1)}}
+.co .ok{color:var(--ok);font-weight:600;text-align:center}
+.co .note{font-size:11.5px;color:var(--muted);text-align:center}
+.mail{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail .mh{background:var(--form-sub);padding:8px 12px;font-size:12px;color:var(--muted);display:grid;gap:2px;border-bottom:1px solid var(--line)}
+.mail .mh b{color:var(--ink)}
+.mail .mb{padding:14px 12px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.mail .cta{align-self:flex-start;background:var(--accent);color:var(--on-accent);border-radius:6px;padding:8px 14px;font-weight:600}
+.mail .cta.warn{background:var(--bad);color:var(--surface)}
+.bigamt{font-family:var(--mono);font-size:22px;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin-top:10px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){font-family:var(--mono);text-align:right}
+
+.uc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:6px 20px;align-items:start}
+@media (max-width:760px){.uc{grid-template-columns:minmax(0,1fr)}}
+.uc .eb{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.uc .biz{font-size:15px;font-weight:600;margin-top:2px;text-wrap:balance}
+.uc p{margin:0}
+.uc .when{color:var(--muted);font-size:13px;margin-top:4px}
+.who{display:inline-flex;align-items:center;gap:6px;margin:4px 0 6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.fn{margin:0 0 6px;font-size:13.5px}
+.nowNote{font-size:12.5px;border-left:2px solid var(--line);padding-left:8px}
+.nowNote:empty{display:none}
+footer{color:var(--muted);font-size:12px;max-width:90ch}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div style="background:var(--surface);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px));font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><a href="/resources/payment-processing-in-netsuite/" style="color:var(--accent);text-decoration:none">← Rishi Shah · Free resources</a><span style="color:var(--muted)">Independent educational resource. Not affiliated with Oracle NetSuite.</span></div>
+<div class="wrap">
+  <header>
+    <h1>Payment Processing in NetSuite</h1>
+    <p>Pick a flow and watch it run: the record each step creates or changes, what goes to the gateway, and what posts to the GL.</p>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Payment flows"></nav>
+  <section class="uc" id="uc" aria-live="polite"></section>
+
+  <div class="controls">
+    <button class="btn" id="prev" type="button" aria-label="Previous step">‹ Back</button>
+    <button class="btn primary" id="play" type="button">Play</button>
+    <button class="btn" id="next" type="button" aria-label="Next step">Next ›</button>
+    <button class="btn" id="restart" type="button">Restart</button>
+    <label class="opt"><input type="checkbox" id="optRefund" checked> Include refund</label>
+    <label class="opt" id="declineWrap"><input type="checkbox" id="optDecline"> Simulate a decline</label>
+    <label class="opt">Speed
+      <select id="speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.8">Fast</option></select>
+    </label>
+    <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  </div>
+
+  <main class="grid">
+    <section class="stage" aria-label="Sequence diagram">
+      <div class="scroll"><svg id="seq" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Payment flow sequence"></svg></div>
+    </section>
+    <aside class="side">
+      <div class="card now" aria-live="polite">
+        <div class="nowTop"><span id="stepNo"></span><span class="phase" id="phase"></span></div>
+        <div class="nowLabel" id="nowLabel"></div>
+        <div class="who" id="who"></div>
+        <p class="fn" id="fn"></p>
+        <p class="nowNote" id="nowNote"></p>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div id="screen"></div>
+    </aside>
+  </main>
+
+  <footer>Illustrative screens modeled on NetSuite record layouts, not the product UI. Example customer, amounts and record numbers. Field names follow the Payment Instruments feature and can vary by account and release.</footer>
+</div>
+
+<script>
+(function(){
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n2=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m=n=>'$'+n2(n);
+const CUST='Alder & Pine Supply', DT='11/29/2026', CARD='Visa •••• 4242', PROF='Card Gateway (USD)';
+const UF='Undeposited Funds', REV='Sales Revenue', TAX='Sales Tax Payable', AR='Accounts Receivable',
+      BANK='Operating Bank', FEES='Merchant Fees', CDEP='Customer Deposits';
+const ICOLS=['Item','Description','Qty','Rate','Amount'];
+const irows=q=>[['TP-40','Trail Pack 40L',String(q),'110.00',n2(q*110)]];
+const totals=q=>[['Subtotal',n2(q*110)],['Tax',n2(q*10)],['Total',n2(q*120)]];
+function R(type,id,status,fields,o){return Object.assign({type,id,status,fields,pay:null,sub:null,totals:null,ev:[],gl:null,from:null,kids:[],acts:['Edit']},o||{});}
+function pay(mode,op,extra){return [['Payment Option',CARD],['Processing Profile',PROF],['Handling Mode',mode],['Payment Operation',op]].concat(extra||[]);}
+const itemSub=q=>({name:'Items',cols:ICOLS,rows:irows(q)});
+
+/* ---------- shared step builders ---------- */
+function settle(batch,ref,gross,fee){
+  const net=Math.round((gross-fee)*100)/100;
+  return {f:'gw',t:'bank',label:'Settlement · net '+m(net),
+    note:'The processor batches the day’s payments and keeps its fee before funding the bank.',
+    show:{kind:'settlement',batch,rows:[[ref,gross]],gross,fee,net}};
+}
+function bankDeposit(dep,payId,payType,gross,fee){
+  const net=Math.round((gross-fee)*100)/100;
+  return {f:'bank',t:'ns',label:'Bank feed → Deposit',
+    recs:[R('Deposit',dep,'Matched to bank',[['Account',BANK],['Date',DT],['Bank Line','ACH CREDIT · PROCESSOR · '+n2(net)],['Memo','Settlement batch']],
+      {sub:{name:'Payments',cols:['Deposit','Date','Type','Ref No.','Amount'],rows:[['✓',DT,payType,payId,n2(gross)]]},
+       totals:[['Payments',n2(gross)],['Cash Back (Merchant Fees)','-'+n2(fee)],['Deposit Total',n2(net)]]})],
+    upd:[[payId,{status:'Deposited'}]],
+    gl:[{tx:dep,lines:[[BANK,net,0],[FEES,fee,0],[UF,0,gross]]}],
+    note:'One Deposit per settlement batch, with the fee as Cash Back, equals the bank line to the cent.',
+    show:{id:dep,tabs:['sub','gl']}};
+}
+function cashSaleSteps(n,soStatusAfter){
+  const so='SO-100'+n, cs='CS-300'+n;
+  return [
+    {f:'ns',t:'ns',label:'Item Fulfillment',
+      recs:[R('Item Fulfillment','IF-200'+n,'Shipped',[['Customer',CUST],['Created From',so],['Date',DT],['Carrier','UPS Ground'],['Tracking','1Z 84F 2N9 03 1129 7']],
+        {from:so,sub:{name:'Items',cols:['Item','Description','Qty','Location'],rows:[['TP-40','Trail Pack 40L','10','Main Warehouse']]},acts:['Edit','Print Label']})],
+      upd:[[so,{status:'Pending Billing'}]],
+      note:n===1?'Ship first, then capture. Card holds often last about 7 days.':'A partial shipment captures only what shipped.',
+      show:{id:'IF-200'+n,tabs:['sub','related']}},
+    {f:'ns',t:'gw',label:'Bill → Capture '+m(1200),
+      recs:[R('Cash Sale',cs,'Not Deposited',[['Customer',CUST],['Created From',so],['Date',DT],['Account',UF]],
+        {from:so,pay:pay('Process','Capture',[['Authorization Code',n===1?'0A41C7':'7K2M90'],['P/N Ref',n===1?'TXN-88213':'TXN-90417']]),
+         sub:itemSub(10),totals:totals(10),acts:['Edit','Refund','Print']})],
+      upd:[[so,{status:'Billed'}]],
+      ev:{tx:cs,op:'Capture',mode:'Process',res:'Accept',amt:1200},
+      gw:{type:'Capture',ref:n===1?'TXN-88213':'TXN-90417',amt:1200,status:'Captured'},
+      card:{set:['hold','Charged']},
+      gl:[{tx:cs,lines:[[UF,1200,0],[REV,0,1100],[TAX,0,100]]}],
+      note:'Billing the order creates the Cash Sale, which captures against the stored authorization. Revenue posts now.',
+      show:{id:cs,tabs:['sub','payment','events','gl']}},
+    settle(n===1?'B-1129-01':'B-1129-02',n===1?'TXN-88213':'TXN-90417',1200,34.8),
+    bankDeposit('DEP-400'+n,cs,'Cash Sale',1200,34.8)
+  ];
+}
+function cashRefundSteps(n){
+  const cs='CS-300'+n, rma='RMA-500'+n, cr='CR-700'+n;
+  return [
+    {phase:'refund',f:'cust',t:'ns',label:'Return approved',
+      recs:[R('Return Authorization',rma,'Pending Receipt',[['Customer',CUST],['Created From',cs],['Date',DT],['Return Reason','Damaged in transit']],
+        {from:cs,sub:itemSub(10),totals:totals(10),acts:['Edit','Receive','Refund']})],
+      note:'Customer service creates the Return Authorization from the Cash Sale.',show:{id:rma,tabs:['sub','related']}},
+    {phase:'refund',f:'ns',t:'ns',label:'Item Receipt',
+      recs:[R('Item Receipt','IR-600'+n,'Received',[['Customer',CUST],['Created From',rma],['Date',DT]],
+        {from:rma,sub:{name:'Items',cols:['Item','Description','Qty','Location'],rows:[['TP-40','Trail Pack 40L','10','Main Warehouse']]}})],
+      upd:[[rma,{status:'Pending Refund'}]],note:'The goods come back into stock.',show:{id:'IR-600'+n,tabs:['sub']}},
+    {phase:'refund',f:'ns',t:'gw',label:'Cash Refund '+m(1200),
+      recs:[R('Cash Refund',cr,'Refunded',[['Customer',CUST],['Created From',rma],['Date',DT],['Account',UF]],
+        {from:rma,pay:pay('Process','Refund',[['Refund Of',cs+' · '+(n===1?'TXN-88213':'TXN-90417')]]),sub:itemSub(10),totals:totals(10)})],
+      upd:[[rma,{status:'Refunded'}]],
+      ev:{tx:cr,op:'Refund',mode:'Process',res:'Accept',amt:1200},
+      gw:{type:'Refund',ref:n===1?'TXN-88214':'TXN-90418',amt:-1200,status:'Refunded'},
+      gl:[{tx:cr,lines:[[REV,1100,0],[TAX,100,0],[UF,0,1200]]}],
+      note:'The refund points to the original capture, so the money goes back to the same card.',
+      show:{id:cr,tabs:['payment','events','gl']}},
+    {phase:'refund',f:'gw',t:'cust',label:'Credit to original card',card:{add:{key:'ref',desc:'Refund · Your Company',amt:-1200,state:'Posted'}},
+      note:'Refund in NetSuite only. A second refund in another system pays the customer twice.',show:{kind:'statement'}}
+  ];
+}
+
+/* ---------- flows ---------- */
+const FLOWS=[
+ {id:'external-checkout',key:'Ecommerce Retail',name:'External checkout',sub:'Paid on the website, captured in NetSuite',
+  build:o=>[
+   {f:'cust',t:'store',label:'Checks out with card',note:'The card goes to the gateway as a token. The storefront never keeps the card number.',
+    show:{kind:'checkout',title:'Storefront checkout',line:'Trail Pack 40L × 10',amt:1200,button:'Place order'}},
+   {f:'store',t:'gw',label:'Authorize '+m(1200),note:'The bank holds the funds on the card. No money moves yet.',
+    gw:{type:'Authorization',ref:'TXN-88213',amt:1200,status:'Approved · 0A41C7'},
+    card:{add:{key:'hold',desc:'Pending · Your Company',amt:1200,state:'Hold'}},show:{kind:'gateway'}},
+   {f:'gw',t:'store',label:'Approved · auth 0A41C7',
+    show:{kind:'checkout',title:'Storefront checkout',line:'Trail Pack 40L × 10',amt:1200,done:'Order confirmed · authorization 0A41C7'}},
+   {f:'store',t:'ns',label:'Order import',
+    recs:[R('Sales Order','SO-1001','Pending Fulfillment',[['Customer',CUST],['Date',DT],['Source','Web storefront'],['Terms','Paid by card']],
+      {pay:pay('Record External Event','Authorization',[['Authorization Code','0A41C7'],['P/N Ref','TXN-88213']]),sub:itemSub(10),totals:totals(10),acts:['Edit','Fulfill','Bill','Close']})],
+    ev:{tx:'SO-1001',op:'Authorization',mode:'Record External Event',res:'Accept',amt:1200},
+    note:'From here NetSuite owns capture, refunds and accounting. The storefront only takes the order.',
+    show:{id:'SO-1001',tabs:['sub','payment','events']}},
+   ...cashSaleSteps(1),
+   ...(o.refund?cashRefundSteps(1):[])
+  ]},
+ {id:'sales-order-cash-sale',key:'Wholesale & Distribution',name:'Sales Order to Cash Sale',sub:'Authorize on order, capture on shipment',canDecline:true,
+  build:o=>{
+   const s=[
+    {f:'cust',t:'ns',label:'Orders through a sales rep',
+     recs:[R('Sales Order','SO-1002','Pending Approval',[['Customer',CUST],['Date',DT],['Sales Rep','J. Rivera'],['Terms','Paid by card']],
+       {pay:pay('Process','Authorization',[['Authorization Code','—'],['P/N Ref','—']]),sub:itemSub(10),totals:totals(10),acts:['Edit','Approve','Fulfill','Bill']})],
+     note:'The rep picks a saved payment instrument or enters the card in a tokenized field.',show:{id:'SO-1002',tabs:['sub','payment']}},
+    {f:'ns',t:'gw',label:'Authorize '+m(1200),
+     gw:{type:'Authorization',ref:'TXN-90417',amt:1200,status:o.decline?'Declined · insufficient funds':'Approved · 7K2M90'},
+     card:o.decline?null:{add:{key:'hold',desc:'Pending · Your Company',amt:1200,state:'Hold'}},
+     note:'NetSuite sends the authorization when the order is approved.',show:{kind:'gateway'}}];
+   if(o.decline) return s.concat([
+    {f:'gw',t:'ns',label:'Declined',bad:true,
+     upd:[['SO-1002',{status:'Payment Hold'}]],ev:{tx:'SO-1002',op:'Authorization',mode:'Process',res:'Reject',amt:1200},
+     note:'The order goes on payment hold, and the warehouse cannot fulfill it.',show:{id:'SO-1002',tabs:['events']}},
+    {f:'ns',t:'cust',label:'Asks for another card',
+     note:'Update the card and authorize again, or a manager overrides the hold. Review held orders every day.',
+     show:{kind:'email',subject:'Action needed: payment declined for order SO-1002',amt:1200,body:'We could not authorize your card for this order. Please update your payment method so we can ship.',cta:'Update card',warn:true}}]);
+   return s.concat([
+    {f:'gw',t:'ns',label:'Approved · auth 7K2M90',
+     upd:[['SO-1002',{status:'Pending Fulfillment',p:{'Authorization Code':'7K2M90','P/N Ref':'TXN-90417'}}]],
+     ev:{tx:'SO-1002',op:'Authorization',mode:'Process',res:'Accept',amt:1200},
+     note:'The authorization is stored on the order for the capture later.',show:{id:'SO-1002',tabs:['payment','events']}},
+    ...cashSaleSteps(2),
+    ...(o.refund?cashRefundSteps(2):[])]);
+  }},
+ {id:'deposit-invoice',key:'Made-to-Order & Projects',name:'Deposit to Invoice',sub:'Prepayment held as a liability',
+  build:o=>[
+   {f:'cust',t:'ns',label:'Signs quote · 50% up front',
+    recs:[R('Sales Order','SO-1003','Pending Fulfillment',[['Customer',CUST],['Date',DT],['Terms','Net 30'],['Memo','50% deposit required']],
+      {sub:itemSub(10),totals:totals(10),acts:['Edit','Create Deposit','Fulfill','Bill']})],
+    note:'Common for custom, made-to-order and project work.',show:{id:'SO-1003',tabs:['sub']}},
+   {f:'ns',t:'gw',label:'Customer Deposit · '+m(600),
+    recs:[R('Customer Deposit','CD-8001','Not Deposited',[['Customer',CUST],['Sales Order','SO-1003'],['Date',DT],['Account',UF]],
+      {from:'SO-1003',pay:pay('Process','Sale',[['Authorization Code','3RT55A'],['P/N Ref','TXN-91552']]),totals:[['Payment',n2(600)]],acts:['Edit','Refund']})],
+    ev:{tx:'CD-8001',op:'Sale',mode:'Process',res:'Accept',amt:600},
+    gw:{type:'Sale',ref:'TXN-91552',amt:600,status:'Captured'},
+    card:{add:{key:'dep',desc:'Your Company · deposit',amt:600,state:'Charged'}},
+    gl:[{tx:'CD-8001',lines:[[UF,600,0],[CDEP,0,600]]}],
+    note:'Authorize and capture happen together. The cash is a liability, not revenue.',
+    show:{id:'CD-8001',tabs:['payment','events','gl']}},
+   settle('B-1129-03','TXN-91552',600,17.4),
+   bankDeposit('DEP-4003','CD-8001','Customer Deposit',600,17.4),
+   {f:'ns',t:'ns',label:'Item Fulfillment',
+    recs:[R('Item Fulfillment','IF-2003','Shipped',[['Customer',CUST],['Created From','SO-1003'],['Date',DT],['Carrier','UPS Ground']],
+      {from:'SO-1003',sub:{name:'Items',cols:['Item','Description','Qty','Location'],rows:[['TP-40','Trail Pack 40L','10','Main Warehouse']]}})],
+    upd:[['SO-1003',{status:'Pending Billing'}]],show:{id:'IF-2003',tabs:['sub']}},
+   {f:'ns',t:'ns',label:'Invoice + Deposit Application',
+    recs:[R('Invoice','INV-9001','Open',[['Customer',CUST],['Created From','SO-1003'],['Date',DT],['Terms','Net 30'],['Due Date','12/29/2026']],
+      {from:'SO-1003',sub:itemSub(10),totals:[['Total','1,200.00'],['Amount Paid','600.00'],['Amount Due','600.00']],acts:['Edit','Accept Payment','Credit']}),
+     R('Deposit Application','DA-9101','Applied',[['Customer',CUST],['Deposit','CD-8001'],['Date',DT]],
+      {from:'CD-8001',sub:{name:'Apply',cols:['Apply','Ref No.','Orig. Amt.','Payment'],rows:[['✓','INV-9001','1,200.00','600.00']]}})],
+    upd:[['CD-8001',{status:'Fully Applied'}],['SO-1003',{status:'Billed'}]],
+    gl:[{tx:'INV-9001',lines:[[AR,1200,0],[REV,0,1100],[TAX,0,100]]},{tx:'DA-9101',lines:[[CDEP,600,0],[AR,0,600]]}],
+    note:'Billing creates the Invoice. The linked deposit applies automatically, so only $600.00 stays due.',
+    show:{id:'INV-9001',tabs:['sub','related','gl']}},
+   {f:'ns',t:'cust',label:'Invoice emailed with pay link',
+    show:{kind:'email',subject:'Invoice INV-9001 from Your Company',amt:600,body:'Your deposit of $600.00 has been applied. The remaining balance is due 12/29/2026.',cta:'Pay now'}},
+   {f:'cust',t:'gw',label:'Pays '+m(600)+' on hosted page',
+    gw:{type:'Sale',ref:'TXN-93310',amt:600,status:'Captured'},card:{add:{key:'bal',desc:'Your Company · INV-9001',amt:600,state:'Charged'}},
+    show:{kind:'checkout',title:'Secure payment page',line:'Invoice INV-9001 · balance',amt:600,button:'Pay $600.00'}},
+   {f:'gw',t:'ns',label:'Customer Payment applied',
+    recs:[R('Customer Payment','PYMT-1101','Not Deposited',[['Customer',CUST],['Date',DT],['Payment Amount','600.00'],['Account',UF]],
+      {pay:pay('Process','Sale',[['P/N Ref','TXN-93310']]),sub:{name:'Apply',cols:['Apply','Ref No.','Orig. Amt.','Amt. Due','Payment'],rows:[['✓','INV-9001','1,200.00','600.00','600.00']]},acts:['Edit','Refund']})],
+    upd:[['INV-9001',{status:'Paid In Full',t:{'Amount Paid':'1,200.00','Amount Due':'0.00'}}]],
+    ev:{tx:'PYMT-1101',op:'Sale',mode:'Process',res:'Accept',amt:600},
+    gl:[{tx:'PYMT-1101',lines:[[UF,600,0],[AR,0,600]]}],
+    note:'It settles in the next batch, the same way the deposit did.',show:{id:'PYMT-1101',tabs:['sub','events','gl']}},
+   ...(o.refund?[
+    {phase:'refund',f:'cust',t:'ns',label:'Returns 2 units · '+m(240),
+     recs:[R('Credit Memo','CM-1201','Open',[['Customer',CUST],['Created From','INV-9001'],['Date',DT]],{from:'INV-9001',sub:itemSub(2),totals:totals(2),acts:['Edit','Refund']})],
+     gl:[{tx:'CM-1201',lines:[[REV,220,0],[TAX,20,0],[AR,0,240]]}],
+     note:'After invoicing, a refund starts from a Credit Memo. Canceled before invoicing? Refund straight from the Customer Deposit.',
+     show:{id:'CM-1201',tabs:['sub','gl']}},
+    {phase:'refund',f:'ns',t:'gw',label:'Customer Refund '+m(240),
+     recs:[R('Customer Refund','CRF-1301','Refunded',[['Customer',CUST],['Date',DT],['Refund Method',CARD],['Account',UF]],
+       {pay:pay('Process','Refund',[['Refund Of','PYMT-1101 · TXN-93310']]),sub:{name:'Apply',cols:['Apply','Ref No.','Type','Amount'],rows:[['✓','CM-1201','Credit Memo','240.00']]}})],
+     upd:[['CM-1201',{status:'Fully Applied'}]],
+     ev:{tx:'CRF-1301',op:'Refund',mode:'Process',res:'Accept',amt:240},
+     gw:{type:'Refund',ref:'TXN-93311',amt:-240,status:'Refunded'},
+     gl:[{tx:'CRF-1301',lines:[[AR,240,0],[UF,0,240]]}],
+     note:'Refund against the original payment so the money goes back to the same card.',show:{id:'CRF-1301',tabs:['sub','payment','events','gl']}},
+    {phase:'refund',f:'gw',t:'cust',label:'Credit to original card',card:{add:{key:'ref',desc:'Refund · Your Company',amt:-240,state:'Posted'}},show:{kind:'statement'}}]:[])
+  ]},
+ {id:'invoice-payment',key:'B2B on Credit Terms',name:'Invoice to Payment',sub:'Customer pays the invoice on terms',
+  build:o=>[
+   {f:'ns',t:'ns',label:'Invoice · Net 30',
+    recs:[R('Invoice','INV-9002','Open',[['Customer',CUST],['Date',DT],['Terms','Net 30'],['Due Date','12/29/2026']],
+      {sub:itemSub(10),totals:[['Total','1,200.00'],['Amount Paid','0.00'],['Amount Due','1,200.00']],acts:['Edit','Accept Payment','Credit']})],
+    gl:[{tx:'INV-9002',lines:[[AR,1200,0],[REV,0,1100],[TAX,0,100]]}],
+    note:'Goods or services are delivered first. Revenue and receivables post with the invoice.',show:{id:'INV-9002',tabs:['sub','gl']}},
+   {f:'ns',t:'cust',label:'Emailed with pay link',
+    note:'The link opens a hosted payment page, so card and bank details never reach NetSuite users.',
+    show:{kind:'email',subject:'Invoice INV-9002 from Your Company',amt:1200,body:'Thank you for your order. Payment is due 12/29/2026.',cta:'Pay now'}},
+   {f:'cust',t:'gw',label:'Pays by card or ACH',gw:{type:'Sale',ref:'TXN-94020',amt:1200,status:'Captured'},
+    card:{add:{key:'pay',desc:'Your Company · INV-9002',amt:1200,state:'Charged'}},
+    show:{kind:'checkout',title:'Secure payment page',line:'Invoice INV-9002',amt:1200,button:'Pay $1,200.00'}},
+   {f:'gw',t:'ns',label:'Customer Payment applied',
+    recs:[R('Customer Payment','PYMT-1102','Not Deposited',[['Customer',CUST],['Date',DT],['Payment Amount','1,200.00'],['Account',UF]],
+      {pay:pay('Process','Sale',[['P/N Ref','TXN-94020']]),sub:{name:'Apply',cols:['Apply','Ref No.','Orig. Amt.','Amt. Due','Payment'],rows:[['✓','INV-9002','1,200.00','1,200.00','1,200.00']]},acts:['Edit','Refund']})],
+    upd:[['INV-9002',{status:'Paid In Full',t:{'Amount Paid':'1,200.00','Amount Due':'0.00'}}]],
+    ev:{tx:'PYMT-1102',op:'Sale',mode:'Process',res:'Accept',amt:1200},
+    gl:[{tx:'PYMT-1102',lines:[[UF,1200,0],[AR,0,1200]]}],
+    note:'Applied to the invoice automatically. Autopay from a saved payment instrument does the same on the due date.',
+    show:{id:'PYMT-1102',tabs:['sub','events','gl']}},
+   settle('B-1129-04','TXN-94020',1200,34.8),
+   bankDeposit('DEP-4004','PYMT-1102','Payment',1200,34.8),
+   ...(o.refund?[
+    {phase:'refund',f:'ns',t:'ns',label:'Credit Memo',
+     recs:[R('Credit Memo','CM-1202','Open',[['Customer',CUST],['Created From','INV-9002'],['Date',DT]],{from:'INV-9002',sub:itemSub(10),totals:totals(10),acts:['Edit','Refund']})],
+     gl:[{tx:'CM-1202',lines:[[REV,1100,0],[TAX,100,0],[AR,0,1200]]}],
+     note:'The credit reverses revenue and leaves a credit on the customer.',show:{id:'CM-1202',tabs:['sub','gl']}},
+    {phase:'refund',f:'ns',t:'gw',label:'Customer Refund '+m(1200),
+     recs:[R('Customer Refund','CRF-1302','Refunded',[['Customer',CUST],['Date',DT],['Refund Method',CARD],['Account',UF]],
+       {pay:pay('Process','Refund',[['Refund Of','PYMT-1102 · TXN-94020']]),sub:{name:'Apply',cols:['Apply','Ref No.','Type','Amount'],rows:[['✓','CM-1202','Credit Memo','1,200.00']]}})],
+     upd:[['CM-1202',{status:'Fully Applied'}]],
+     ev:{tx:'CRF-1302',op:'Refund',mode:'Process',res:'Accept',amt:1200},
+     gw:{type:'Refund',ref:'TXN-94021',amt:-1200,status:'Refunded'},
+     gl:[{tx:'CRF-1302',lines:[[AR,1200,0],[UF,0,1200]]}],
+     note:'Refund against the original payment, not to a newly keyed card.',show:{id:'CRF-1302',tabs:['sub','payment','events','gl']}},
+    {phase:'refund',f:'gw',t:'cust',label:'Credit to original card',card:{add:{key:'ref',desc:'Refund · Your Company',amt:-1200,state:'Posted'}},show:{kind:'statement'}}]:[])
+  ]}
+];
+
+/* ---------- use cases and functional descriptions ---------- */
+const UC={
+ 'external-checkout':{biz:'Ecommerce retail (D2C or B2B web store)',text:'Orders are placed on an external storefront, such as a web shop or marketplace, where the card is authorized at checkout. NetSuite is the ERP for fulfillment, capture, refunds and accounting.',when:'Fits when checkout must stay on the website but finance wants capture, refunds and the GL in NetSuite.'},
+ 'sales-order-cash-sale':{biz:'Wholesale, distribution, phone and field sales',text:'A sales rep or customer service enters the order in NetSuite and charges the customer’s card. NetSuite authorizes when the order is approved and captures when the goods ship.',when:'Fits when orders start inside NetSuite and are paid by card at shipment.'},
+ 'deposit-invoice':{biz:'Manufacturing, made-to-order and project services',text:'The customer pays a deposit before work starts. NetSuite holds the deposit as a liability and applies it to the invoice when the order ships.',when:'Fits when you need cash up front but cannot recognize revenue until delivery.'},
+ 'invoice-payment':{biz:'B2B on credit terms, subscriptions and services',text:'Goods ship or services are delivered first, and the customer pays the invoice on terms through a pay link, portal, autopay or remittance.',when:'Fits accounts with credit terms, where collections and cash application matter most.'}
+};
+const FN={
+ '*|Item Fulfillment':['Warehouse team','The warehouse picks, packs and ships with Fulfill on the Sales Order. The Item Fulfillment relieves inventory and moves the order to Pending Billing. No payment activity happens here.'],
+ '*|Bill → Capture $1,200.00':['Billing clerk or scheduled billing','Fulfilled lines are billed with Bill on the Sales Order or the Bill Sales Orders page. NetSuite creates a Cash Sale and sends a Capture to the gateway using the authorization stored on the order.'],
+ '*|Settlement · net $1,165.20':['Payment processor','At the daily cut-off the processor groups captured transactions into a settlement batch, deducts its fees and funds the merchant bank account, usually within 1 to 2 business days.'],
+ '*|Settlement · net $582.60':['Payment processor','At the daily cut-off the processor groups captured transactions into a settlement batch, deducts its fees and funds the merchant bank account, usually within 1 to 2 business days.'],
+ '*|Bank feed → Deposit':['Cash accountant or automation','The bank line arrives through the bank feed. A Deposit pulls the payments out of Undeposited Funds, books the fee as Cash Back to Merchant Fees, and matches the net amount to the bank line.'],
+ '*|Return approved':['Customer service','Customer service creates a Return Authorization from the original Cash Sale, which copies the items, prices and payment details. The RMA waits for the goods to come back.'],
+ '*|Item Receipt':['Warehouse team','The warehouse receives the returned goods with Receive on the RMA. The Item Receipt puts the stock back and moves the RMA to Pending Refund.'],
+ '*|Cash Refund $1,200.00':['Customer service or AR','Refund on the RMA creates a Cash Refund. NetSuite sends a Refund to the gateway that references the original capture, and reverses revenue and tax.'],
+ '*|Credit to original card':['Card issuer','The gateway passes the refund to the card network. The credit appears on the customer’s statement within a few business days.'],
+ 'external-checkout|Checks out with card':['Shopper on the storefront','The shopper pays on the ecommerce site. The checkout uses the gateway’s hosted card fields, so the card number goes straight to the gateway, which returns a token.'],
+ 'external-checkout|Authorize $1,200.00':['Storefront and gateway','The storefront asks the gateway to authorize the order total. The issuing bank approves and holds the funds. Nothing is captured, and nothing exists in NetSuite yet.'],
+ 'external-checkout|Approved · auth 0A41C7':['Gateway','The gateway returns the approval, the authorization code and its transaction reference. The storefront confirms the order to the shopper.'],
+ 'external-checkout|Order import':['Order integration (connector or SuiteScript)','The integration creates the Sales Order with the customer, items, card token as a Payment Instrument, authorization code and gateway reference. Handling Mode "Record External Event" logs the authorization without sending it to the gateway again.'],
+ 'sales-order-cash-sale|Orders through a sales rep':['Sales rep or customer service','The rep enters the Sales Order and selects the customer’s saved card (Payment Instrument) or enters a new one in the tokenized card field. The order waits for approval.'],
+ 'sales-order-cash-sale|Authorize $1,200.00':['NetSuite to gateway','On approval, NetSuite sends an Authorization through the Payment Processing Profile. The result is saved as a Payment Event on the Sales Order.'],
+ 'sales-order-cash-sale|Approved · auth 7K2M90':['Gateway','The approval and auth code are stored on the order. The order moves to Pending Fulfillment and is released to the warehouse.'],
+ 'sales-order-cash-sale|Declined':['Gateway','The issuer declines the authorization. NetSuite records a rejected Payment Event and puts the order on Payment Hold, which blocks fulfillment.'],
+ 'sales-order-cash-sale|Asks for another card':['Customer service','Customer service asks the customer to update the card, then runs the authorization again. A user with the right permission can override the hold instead.'],
+ 'deposit-invoice|Signs quote · 50% up front':['Sales rep','The customer accepts the quote for a made-to-order job. The rep converts it to a Sales Order on Net 30 terms with a 50% deposit required.'],
+ 'deposit-invoice|Customer Deposit · $600.00':['AR or sales operations','Create Deposit on the Sales Order opens a Customer Deposit linked to the order. Charging the card sends a Sale, which authorizes and captures together. The cash posts to a Customer Deposits liability, not revenue.'],
+ 'deposit-invoice|Invoice + Deposit Application':['Billing clerk','After shipping, Bill on the Sales Order creates the Invoice. Because the deposit is linked to the same order, NetSuite creates a Deposit Application that applies $600.00 and clears the liability.'],
+ 'deposit-invoice|Invoice emailed with pay link':['NetSuite email','The invoice is emailed with its PDF and a pay link for the remaining balance. The link opens a hosted payment page tied to this invoice.'],
+ 'deposit-invoice|Pays $600.00 on hosted page':['Customer’s AP team','The customer pays the balance by card or ACH on the hosted page. The gateway runs a Sale and returns its reference.'],
+ '*|Customer Payment applied':['Gateway to NetSuite','The result comes back to NetSuite, which creates a Customer Payment, applies it to the invoice and records the Payment Event. The invoice changes to Paid In Full.'],
+ 'deposit-invoice|Returns 2 units · $240.00':['Customer service','Two units come back after invoicing. A Credit Memo created from the invoice for those lines reverses revenue and tax and leaves a credit on the customer.'],
+ 'deposit-invoice|Customer Refund $240.00':['AR','AR issues a Customer Refund that applies the Credit Memo and refunds against the original Customer Payment, so the money returns to the same card.'],
+ 'invoice-payment|Invoice · Net 30':['Billing clerk or billing schedule','For a B2B customer on terms, the order ships first and the Invoice is created from the Sales Order or a billing schedule. Revenue and A/R post; no payment is taken yet.'],
+ 'invoice-payment|Emailed with pay link':['NetSuite email','The invoice email carries a pay link to a hosted page, so the customer can pay by card or ACH without calling AR.'],
+ 'invoice-payment|Pays by card or ACH':['Customer’s AP team','The customer pays the full invoice on the hosted page and the gateway runs a Sale. With autopay on file, NetSuite charges the saved Payment Instrument on the due date instead.'],
+ 'invoice-payment|Credit Memo':['AR','AR issues a Credit Memo against the invoice for the agreed amount, which reverses revenue and tax.'],
+ 'invoice-payment|Customer Refund $1,200.00':['AR','AR issues a Customer Refund that applies the credit and sends a Refund to the gateway that references the original payment.']
+};
+function fnFor(s){const v=FN[flow.id+'|'+s.label]||FN['*|'+s.label];return v?{who:v[0],fn:v[1]}:{who:'',fn:''};}
+function renderUC(){const u=UC[flow.id];$('uc').innerHTML='<div><div class="eb">Use case · '+esc(flow.key)+'</div><div class="biz">'+esc(u.biz)+'</div></div><div><p>'+esc(u.text)+'</p><p class="when">'+esc(u.when)+'</p></div>';}
+
+/* ---------- state ---------- */
+function setKV(arr,obj){for(const k in obj){const i=arr.findIndex(p=>p[0]===k);if(i>=0)arr[i]=[k,obj[k]];else arr.push([k,obj[k]]);}}
+function stateAt(i){
+  const recs=new Map(), order=[], gw=[], card=[];
+  for(let k=0;k<=i&&k<steps.length;k++){
+    const s=steps[k];
+    (s.recs||[]).forEach(r=>{const c=JSON.parse(JSON.stringify(r));recs.set(c.id,c);order.push(c.id);
+      if(c.from&&recs.get(c.from))recs.get(c.from).kids.push(c.id);});
+    (s.upd||[]).forEach(([id,u])=>{const r=recs.get(id);if(!r)return;if(u.status)r.status=u.status;
+      if(u.f)setKV(r.fields,u.f);if(u.p&&r.pay)setKV(r.pay,u.p);if(u.t&&r.totals)setKV(r.totals,u.t);});
+    if(s.ev){const r=recs.get(s.ev.tx);if(r)r.ev.push(Object.assign({date:DT},s.ev));}
+    (s.gl||[]).forEach(e=>{const r=recs.get(e.tx);if(r)r.gl=e.lines;});
+    if(s.gw) gw.push(Object.assign({step:k},s.gw));
+    if(s.card){
+      if(s.card.add) card.push(Object.assign({step:k},s.card.add));
+      if(s.card.set){const c=card.find(x=>x.key===s.card.set[0]);if(c){c.state=s.card.set[1];c.step=k;}}
+    }
+  }
+  return {recs,order,gw,card};
+}
+
+/* ---------- sequence diagram ---------- */
+const LANES=[
+  {id:'cust',name:'Customer',x:52},
+  {id:'store',name:'Storefront',sub:'outside NetSuite',x:170},
+  {id:'ns',name:'NetSuite',x:292},
+  {id:'gw',name:'Gateway',sub:'processor',x:425},
+  {id:'bank',name:'Bank',x:552}];
+const LX={};LANES.forEach(l=>LX[l.id]=l.x);
+const SVGNS='http://www.w3.org/2000/svg', svg=$('seq'), W=600, ROW=44, TOP=78;
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function el(tag,a,p,t){const e=document.createElementNS(SVGNS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e;}
+
+let flow=FLOWS[0], steps=[], idx=0, playing=false, timer=null, raf=null, items=[], hl=null, dot=null;
+let tabTimers=[], curTab=null, viewId=null, lastScreenKey='';
+const opts={refund:true,decline:false}; let speed=1;
+
+function build(){
+  steps=flow.build(opts);
+  svg.innerHTML='';
+  let y=TOP, divY=null;
+  steps.forEach(s=>{if(s.phase==='refund'&&divY===null){divY=y-10;y+=24;} s.y=y; y+=ROW;});
+  const H=y+6;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  el('rect',{x:LX.ns-58,y:4,width:116,height:H-8,rx:10,class:'band'},svg);
+  el('text',{x:LX.ns,y:H-12,'text-anchor':'middle',class:'bandLabel'},svg,'INSIDE NETSUITE');
+  const used=new Set();steps.forEach(s=>{used.add(s.f);used.add(s.t);});
+  LANES.forEach(l=>{
+    const g=el('g',{class:'lane lane-'+l.id+(used.has(l.id)?'':' unused')},svg);
+    el('line',{x1:l.x,x2:l.x,y1:48,y2:H-24,class:'life'},g);
+    el('text',{x:l.x,y:24,'text-anchor':'middle',class:'laneName'},g,l.name);
+    if(l.sub)el('text',{x:l.x,y:38,'text-anchor':'middle',class:'laneSub'},g,l.sub);
+  });
+  if(divY!==null){el('line',{x1:0,x2:W,y1:divY,y2:divY,class:'divider'},svg);el('text',{x:6,y:divY+15,class:'divLabel'},svg,'REFUND');}
+  hl=el('rect',{x:2,y:0,width:W-4,height:40,rx:7,class:'hl'},svg);
+  items=steps.map((s,i)=>{
+    const g=el('g',{class:'step future'+(s.bad?' bad':'')},svg);
+    g.style.color='var(--l-'+s.f+')';
+    g.addEventListener('click',()=>{setPlaying(false);go(i,true);});
+    const x1=LX[s.f],x2=LX[s.t],y=s.y; let d,pts,lx,ly,anchor='middle';
+    if(s.f===s.t){
+      d='M '+x1+' '+(y-6)+' H '+(x1+28)+' A 8 8 0 0 1 '+(x1+28)+' '+(y+10)+' H '+(x1+12);
+      pts=(x1+4)+','+(y+10)+' '+(x1+12)+','+(y+6)+' '+(x1+12)+','+(y+14);
+      lx=x1+44;ly=y+6;anchor='start';
+    } else {
+      const dir=x2>x1?1:-1,tip=x2-dir*3;
+      d='M '+x1+' '+y+' H '+(tip-dir*8);
+      pts=tip+','+y+' '+(tip-dir*9)+','+(y-4.5)+' '+(tip-dir*9)+','+(y+4.5);
+      lx=(x1+x2)/2;ly=y-8;
+    }
+    el('text',{x:12,y:y+4,class:'num','text-anchor':'middle'},g,String(i+1));
+    const path=el('path',{d},g), head=el('polygon',{points:pts},g);
+    el('text',{x:lx,y:ly,'text-anchor':anchor,class:'lbl'},g,s.label);
+    let len=200;try{len=path.getTotalLength();}catch(e){}
+    path.style.strokeDasharray=len;path.style.strokeDashoffset=0;
+    return {g,path,head,len};
+  });
+  dot=el('circle',{r:5.5,class:'dot',cx:-20,cy:-20},svg);
+}
+
+function moveDot(it,color){
+  cancelAnimationFrame(raf);dot.style.color=color;
+  if(reduce){const p=it.path.getPointAtLength(it.len);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);return;}
+  const dur=700/speed,t0=performance.now();
+  const tick=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    const p=it.path.getPointAtLength(it.len*e);dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);if(k<1)raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
+}
+
+/* ---------- screens ---------- */
+function classify(st){
+  if(/Hold|Declin|Reject/i.test(st))return 'bad';
+  if(/Shipped|Billed|Deposited|Paid In Full|Fully Applied|Applied|Received|Refunded|Matched|Accept|Captured|Approved|Charged|Posted/i.test(st))return 'done';
+  return '';
+}
+const isLink=v=>/^(SO|IF|CS|DEP|RMA|IR|CR|CD|INV|DA|PYMT|CM|CRF)-\d+/.test(v);
+const TYPE_PATH={'Sales Order':'Sales › Sales Orders','Item Fulfillment':'Shipping › Item Fulfillments','Cash Sale':'Sales › Cash Sales',
+ 'Deposit':'Bank › Deposits','Return Authorization':'Customers › Return Authorizations','Item Receipt':'Receiving › Item Receipts',
+ 'Cash Refund':'Customers › Cash Refunds','Customer Deposit':'Customers › Customer Deposits','Invoice':'Sales › Invoices',
+ 'Deposit Application':'Customers › Deposit Applications','Customer Payment':'Customers › Payments','Credit Memo':'Customers › Credit Memos',
+ 'Customer Refund':'Customers › Refunds'};
+function bar(where){return '<div class="bar"><span class="dots"><b></b><b></b><b></b></span><span class="where">'+esc(where)+'</span><span class="mock">Illustrative</span></div>';}
+function tabsFor(r){
+  const t=[];
+  if(r.sub)t.push(['sub',r.sub.name]);
+  if(r.pay){t.push(['payment','Payment']);t.push(['events','Payment Events']);}
+  if(r.gl)t.push(['gl','GL Impact']);
+  if(r.from||r.kids.length)t.push(['related','Related Records']);
+  return t;
+}
+function tabBody(r,tab,st,prev){
+  if(tab==='sub'){
+    const s=r.sub;return '<table><thead><tr>'+s.cols.map((c,i)=>'<th class="'+(i>=s.cols.length-2&&/Amt|Amount|Rate|Payment|Qty/.test(c)?'n':'')+'">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
+      s.rows.map(row=>'<tr>'+row.map((v,i)=>'<td class="'+(i>=row.length-2&&/^-?[\d,]+(\.\d+)?$/.test(v)?'n':'')+(isLink(v)?' mono':'')+'">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  }
+  if(tab==='payment'){
+    const pv=prev&&prev.pay?Object.fromEntries(prev.pay):null;
+    return '<div class="fields">'+r.pay.map(([k,v])=>'<div class="f"><div class="k">'+esc(k)+'</div><div class="v'+(isLink(v)?' link':'')+(pv&&pv[k]!==v?' flash':'')+'">'+esc(v)+'</div></div>').join('')+'</div>';
+  }
+  if(tab==='events'){
+    if(!r.ev.length)return '<p class="empty">No payment events yet. The authorization runs when the order is approved.</p>';
+    const pn=prev?prev.ev.length:0;
+    return '<table><thead><tr><th>Date</th><th>Operation</th><th>Handling Mode</th><th class="n">Amount</th><th>Result</th></tr></thead><tbody>'+
+      r.ev.map((e,i)=>'<tr class="'+(i>=pn?'newrow':'')+'"><td>'+esc(e.date)+'</td><td>'+esc(e.op)+'</td><td>'+esc(e.mode)+'</td><td class="n">'+n2(e.amt)+'</td><td><span class="pill '+classify(e.res)+'">'+esc(e.res)+'</span></td></tr>').join('')+'</tbody></table>';
+  }
+  if(tab==='gl'){
+    const dr=r.gl.reduce((a,l)=>a+l[1],0),cr=r.gl.reduce((a,l)=>a+l[2],0);
+    return '<table><thead><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>'+
+      r.gl.map(l=>'<tr class="newrow"><td class="'+(l[2]?'cr':'')+'">'+esc(l[0])+'</td><td class="n">'+(l[1]?n2(l[1]):'')+'</td><td class="n">'+(l[2]?n2(l[2]):'')+'</td></tr>').join('')+
+      '<tr><td><b>Total</b></td><td class="n"><b>'+n2(dr)+'</b></td><td class="n"><b>'+n2(cr)+'</b></td></tr></tbody></table>';
+  }
+  if(tab==='related'){
+    const ids=(r.from?[r.from]:[]).concat(r.kids);
+    return '<table><thead><tr><th>Record</th><th>Type</th><th>Relationship</th><th>Status</th></tr></thead><tbody>'+
+      ids.map(id=>{const x=st.recs.get(id);if(!x)return '';return '<tr><td class="mono">'+esc(id)+'</td><td>'+esc(x.type)+'</td><td>'+(id===r.from?'Created from':'Downstream')+'</td><td><span class="pill '+classify(x.status)+'">'+esc(x.status)+'</span></td></tr>';}).join('')+'</tbody></table>';
+  }
+  return '';
+}
+function recordScreen(r,st,prev,tab,fresh){
+  const pf=prev?Object.fromEntries(prev.fields):null, pt=prev&&prev.totals?Object.fromEntries(prev.totals):null;
+  const tabs=tabsFor(r); if(!tabs.some(t=>t[0]===tab)) tab=tabs.length?tabs[0][0]:null;
+  return '<div class="screen'+(fresh?' enter':'')+'">'+bar('Transactions › '+(TYPE_PATH[r.type]||r.type)+' › '+r.id)+
+    '<div class="rhead"><div><div class="rtype">'+esc(r.type)+'</div><div class="rid"><b>'+esc(r.id)+'</b> · '+esc(CUST)+'</div></div>'+
+    '<span class="pill big '+classify(r.status)+(prev&&prev.status!==r.status?' flash':'')+'">'+esc(r.status)+'</span></div>'+
+    '<div class="acts">'+r.acts.map(a=>'<span>'+esc(a)+'</span>').join('')+'</div>'+
+    '<div class="body"><div class="fields">'+r.fields.map(([k,v])=>'<div class="f"><div class="k">'+esc(k)+'</div><div class="v'+(isLink(v)?' link':'')+(pf&&pf[k]!==v?' flash':'')+'">'+esc(v)+'</div></div>').join('')+'</div>'+
+    (r.totals?'<div class="sum"><h4>Summary</h4>'+r.totals.map(([k,v],i)=>'<div class="row'+(i===r.totals.length-1?' total':'')+(pt&&pt[k]!==v?' flash':'')+'"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>').join('')+'</div>':'<div></div>')+'</div>'+
+    (tabs.length?'<div class="subtabs" role="tablist">'+tabs.map(t=>'<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+esc(t[1])+'</button>').join('')+'</div>'+
+    '<div class="tabbody enter" id="tabbody">'+tabBody(r,tab,st,prev)+'</div>':'')+'</div>';
+}
+function otherScreen(sh,st,fresh){
+  const cls='screen'+(fresh?' enter':'');
+  if(sh.kind==='checkout'){
+    return '<div class="'+cls+'">'+bar(sh.title==='Storefront checkout'?'shop.yourcompany.example › Checkout':'pay.gateway.example › Hosted payment page')+
+      '<div class="pane"><div class="co"><h3>'+esc(sh.title)+'</h3><div class="line"><span>'+esc(sh.line)+'</span><span class="mono">'+m(sh.amt)+'</span></div>'+
+      '<div class="input">'+esc(CARD)+'   12/28   •••</div>'+
+      (sh.done?'<div class="ok">✓ '+esc(sh.done)+'</div>':'<div class="pay press">'+esc(sh.button)+'</div>')+
+      '<div class="note">Card fields are hosted by the gateway and return a token.</div></div></div></div>';
+  }
+  if(sh.kind==='gateway'){
+    return '<div class="'+cls+'">'+bar('Gateway dashboard › Transactions')+'<div class="tabbody"><table><thead><tr><th>Reference</th><th>Type</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>'+
+      st.gw.map(g=>'<tr class="'+(g.step===idx?'newrow':'')+'"><td class="mono">'+esc(g.ref)+'</td><td>'+esc(g.type)+'</td><td class="n">'+n2(g.amt)+'</td><td><span class="pill '+classify(g.status)+'">'+esc(g.status)+'</span></td></tr>').join('')+
+      '</tbody></table></div></div>';
+  }
+  if(sh.kind==='settlement'){
+    return '<div class="'+cls+'">'+bar('Gateway dashboard › Settlements › '+sh.batch)+'<div class="pane"><h3>Settlement batch '+esc(sh.batch)+'</h3>'+
+      '<div class="tabbody" style="padding:0"><table><thead><tr><th>Reference</th><th class="n">Amount</th></tr></thead><tbody>'+
+      sh.rows.map(r=>'<tr><td class="mono">'+esc(r[0])+'</td><td class="n">'+n2(r[1])+'</td></tr>').join('')+'</tbody></table></div>'+
+      '<div class="kv"><span>Gross</span><span>'+n2(sh.gross)+'</span><span>Processing fees</span><span>-'+n2(sh.fee)+'</span><span><b>Net funded</b></span><span class="flash"><b>'+n2(sh.net)+'</b></span><span>Destination</span><span>Bank •••• 6789</span></div></div></div>';
+  }
+  if(sh.kind==='email'){
+    return '<div class="'+cls+'">'+bar('Email')+'<div class="pane"><div class="mail"><div class="mh"><span>From <b>ar@yourcompany.example</b></span><span>To <b>'+esc(CUST)+'</b></span><span>Subject <b>'+esc(sh.subject)+'</b></span></div>'+
+      '<div class="mb"><div class="bigamt">'+m(sh.amt)+'</div><div>'+esc(sh.body)+'</div><div class="cta'+(sh.warn?' warn':'')+'">'+esc(sh.cta)+'</div></div></div></div></div>';
+  }
+  if(sh.kind==='statement'){
+    return '<div class="'+cls+'">'+bar('Customer’s card · '+CARD)+'<div class="tabbody"><table><thead><tr><th>Description</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>'+
+      st.card.map(c=>'<tr class="'+(c.step===idx?'newrow':'')+'"><td>'+esc(c.desc)+'</td><td class="n">'+n2(c.amt)+'</td><td><span class="pill '+classify(c.state)+'">'+esc(c.state)+'</span></td></tr>').join('')+
+      '</tbody></table></div></div>';
+  }
+  return '';
+}
+
+function renderScreen(tab,fresh){
+  const st=stateAt(idx), pst=idx>0?stateAt(idx-1):null, s=steps[idx];
+  const id=viewId||(s.show&&s.show.id);
+  let html;
+  if(id&&st.recs.get(id)){
+    const r=st.recs.get(id), prev=viewId?null:(pst&&pst.recs.get(id))||null;
+    curTab=tab;
+    html=recordScreen(r,st,prev,tab,fresh);
+  } else html=otherScreen(s.show||{},st,fresh);
+  $('screen').innerHTML=html;
+  $('screen').querySelectorAll('.subtabs button').forEach(b=>b.addEventListener('click',()=>{
+    setPlaying(false);clearTabTimers();renderScreen(b.dataset.tab,false);}));
+  // chips
+  $('chips').innerHTML=st.order.map(rid=>{const r=st.recs.get(rid);
+    return '<button type="button" class="chip" data-id="'+rid+'" aria-pressed="'+(rid===id)+'" title="'+esc(r.type+' · '+r.status)+'"><i class="'+classify(r.status)+'"></i>'+esc(rid)+'</button>';}).join('');
+  $('chips').querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    setPlaying(false);clearTabTimers();viewId=c.dataset.id;renderScreen('sub',true);}));
+}
+function clearTabTimers(){tabTimers.forEach(clearTimeout);tabTimers=[];}
+
+function go(i,animate){
+  idx=Math.max(0,Math.min(steps.length-1,i));
+  viewId=null;clearTabTimers();
+  items.forEach((it,k)=>{
+    it.g.classList.toggle('past',k<idx);it.g.classList.toggle('cur',k===idx);it.g.classList.toggle('future',k>idx);
+    if(k===idx&&animate&&!reduce){
+      it.path.style.transition='none';it.path.style.strokeDashoffset=it.len;it.head.style.opacity=0;
+      it.path.getBoundingClientRect();
+      it.path.style.transition='stroke-dashoffset '+(700/speed)+'ms ease-in-out';it.path.style.strokeDashoffset=0;
+      setTimeout(()=>{it.head.style.transition='opacity .2s';it.head.style.opacity=1;},650/speed);
+    } else {it.path.style.transition='none';it.path.style.strokeDashoffset=0;it.head.style.opacity=1;}
+  });
+  const s=steps[idx];
+  hl.setAttribute('y',s.y-23+(s.f===s.t?4:0));
+  moveDot(items[idx],'var(--l-'+s.f+')');
+  $('bar').style.width=((idx+1)/steps.length*100)+'%';
+  $('prev').disabled=idx===0;$('next').disabled=idx===steps.length-1;
+  $('stepNo').textContent='Step '+(idx+1)+' of '+steps.length;
+  const ph=$('phase'),isR=s.phase==='refund';
+  ph.textContent=s.bad?'Declined':(isR?'Refund':'Payment');ph.className='phase'+(isR||s.bad?' refund':'');
+  $('nowLabel').textContent=s.label;
+  const fd=fnFor(s);$('who').textContent=fd.who?'Who: '+fd.who:'';$('who').hidden=!fd.who;$('fn').textContent=fd.fn;
+  $('nowNote').textContent=s.note?'Key point: '+s.note:'';
+  const tabs=(s.show&&s.show.tabs)||['sub'];
+  renderScreen(tabs[0],true);
+  if(tabs.length>1&&!reduce){
+    const gap=Math.max(1100,dwell()/tabs.length);
+    tabs.slice(1).forEach((t,j)=>tabTimers.push(setTimeout(()=>renderScreen(t,false),gap*(j+1))));
+  } else if(tabs.length>1&&reduce){renderScreen(tabs[tabs.length-1],false);}
+  if(playing&&animate)keepInView();
+}
+function keepInView(){
+  if(window.innerWidth>1180)return;
+  const r=items[idx].g.getBoundingClientRect(),vh=window.innerHeight;
+  if(r.bottom>vh-40||r.top<40)window.scrollBy({top:r.top-vh/3,behavior:reduce?'auto':'smooth'});
+}
+function dwell(){const s=steps[idx],n=(s.note||'').length+fnFor(s).fn.length*0.8,t=((s.show&&s.show.tabs)||[1]).length;
+  return Math.min(12000,1800+n*20+(t-1)*1300)/speed;}
+function schedule(){clearTimeout(timer);if(!playing)return;
+  timer=setTimeout(()=>{if(idx<steps.length-1){go(idx+1,true);schedule();}else setPlaying(false);},dwell());}
+function setPlaying(p){playing=p;const end=idx>=steps.length-1;
+  $('play').textContent=p?'Pause':(end?'Replay':'Play');if(p)schedule();else clearTimeout(timer);}
+
+/* ---------- tabs & controls ---------- */
+function buildTabs(){
+  const nav=$('tabs');nav.innerHTML='';
+  FLOWS.forEach(f=>{const b=document.createElement('button');b.type='button';b.className='tab';b.id='tab-'+f.id;b.setAttribute('role','tab');
+    b.innerHTML='<span class="k">'+esc(f.key.toUpperCase())+'</span><span class="n">'+esc(f.name)+'</span><span class="s">'+esc(f.sub)+'</span>';
+    b.addEventListener('click',()=>selectFlow(f.id,true));nav.appendChild(b);});
+}
+function selectFlow(id,autoplay){
+  flow=FLOWS.find(x=>x.id===id)||FLOWS[0];
+  if(!flow.canDecline)opts.decline=false;
+  $('optDecline').checked=opts.decline;$('declineWrap').hidden=!flow.canDecline;$('optRefund').disabled=!!opts.decline;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.id==='tab-'+flow.id?'true':'false'));
+  renderUC();
+  try{if(location.hash!=='#'+flow.id)history.replaceState(null,'','#'+flow.id);}catch(e){}
+  setPlaying(false);build();go(0,true);if(autoplay&&!reduce)setPlaying(true);
+}
+function rebuild(){setPlaying(false);build();go(0,true);if(!reduce)setPlaying(true);}
+$('play').addEventListener('click',()=>{if(playing){setPlaying(false);return;}if(idx>=steps.length-1)go(0,true);setPlaying(true);});
+$('next').addEventListener('click',()=>{setPlaying(false);go(idx+1,true);});
+$('prev').addEventListener('click',()=>{setPlaying(false);go(idx-1,true);});
+$('restart').addEventListener('click',()=>{setPlaying(false);go(0,true);if(!reduce)setPlaying(true);});
+$('optRefund').addEventListener('change',e=>{opts.refund=e.target.checked;rebuild();});
+$('optDecline').addEventListener('change',e=>{opts.decline=e.target.checked;$('optRefund').disabled=opts.decline;rebuild();});
+$('speed').addEventListener('change',e=>{speed=parseFloat(e.target.value)||1;if(playing)schedule();});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+  if(e.key==='ArrowRight'){setPlaying(false);go(idx+1,true);}else if(e.key==='ArrowLeft'){setPlaying(false);go(idx-1,true);}});
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id&&id!==flow.id)selectFlow(id,true);});
+
+buildTabs();
+const start=(location.hash||'').slice(1);
+selectFlow(FLOWS.some(f=>f.id===start)?start:FLOWS[0].id,false);
+if(!reduce)setTimeout(()=>{if(!playing&&idx===0)setPlaying(true);},900);
+})();
+</script>
+
+</body>
+</html>
