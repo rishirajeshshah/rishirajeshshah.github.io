@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="alt-theme" data-theme="editorial">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,11 +44,11 @@
   }
 }
 </script>
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#f7f3ea">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='28' text-anchor='middle' fill='%235eead4'%3ERS%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#070b14; --bg2:#0b1220; --card:#0f1829; --card2:#131e33;
@@ -245,6 +245,86 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .js .rv{opacity:1;transform:none;transition:none}
   .dot{animation:none}
 }
+
+/* ============ EDITORIAL THEME ============ */
+.alt-theme body{font-family:var(--body)}
+.alt-theme h1,.alt-theme h2,.alt-theme h3,.alt-theme h4,.alt-theme .brand,.alt-theme .stat b,.alt-theme .result b,.alt-theme .nsband b{font-family:var(--head)}
+.alt-theme .grad{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--accent)}
+.alt-theme .hero::before,.alt-theme .hero::after,.alt-theme .cbox::before{display:none}
+.alt-theme .dot{animation:none;background:var(--accent);box-shadow:none}
+.alt-theme header.scrolled{background:var(--bg);border-color:var(--line)}
+.alt-theme .mono{background:var(--text);color:var(--bg);border-radius:var(--btn-r)}
+.alt-theme .btn{border-radius:var(--btn-r)}
+.alt-theme .btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.alt-theme .btn.primary:hover{box-shadow:none;transform:none;filter:brightness(1.12)}
+.alt-theme .btn.ghost:hover{background:transparent;border-color:var(--text)}
+.alt-theme .eyebrow{background:transparent}
+.alt-theme .stat,.alt-theme .nsband div{background:var(--bg)}
+.alt-theme .card{background:var(--card);box-shadow:none}
+.alt-theme .card:hover{transform:none;box-shadow:none;border-color:var(--line2)}
+.alt-theme .proj.wide{background:var(--card)}
+.alt-theme .proj.wide .result div{background:var(--bg)}
+.alt-theme .step{background:transparent}
+.alt-theme .alt{background:var(--bg2)}
+.alt-theme .cbox{background:var(--card)}
+.alt-theme .icon{background:transparent;border-color:var(--line2);color:var(--accent)}
+.alt-theme .tag.hot{color:var(--accent);border-color:var(--accent);background:transparent}
+.alt-theme .kicker,.alt-theme .job time,.alt-theme .step::before,.alt-theme .card p.out b,.alt-theme .res .get{color:var(--accent)}
+.alt-theme .card li::before{background:var(--accent)}
+.alt-theme .tl::before{background:var(--line2)}
+.alt-theme .job::before{border-color:var(--accent)}
+.alt-theme.js .rv{opacity:1;transform:none;transition:none}
+.alt-theme :focus-visible{outline-color:var(--accent)}
+.alt-theme .res.soon{background:transparent}
+@media (max-width:760px){.alt-theme .links{background:var(--bg)}}
+
+
+[data-theme="editorial"]{--bg:#f7f3ea;--bg2:#f0eadc;--card:transparent;--line:rgba(40,30,10,.13);--line2:rgba(40,30,10,.3);--text:#1d1a14;--muted:#5a5446;--dim:#857d6b;--accent:#1f5a43;--on-accent:#fff;--head:"Fraunces",Georgia,serif;--body:Inter,system-ui,sans-serif;--radius:0px;--btn-r:3px}
+[data-theme="editorial"] h1,[data-theme="editorial"] h2{font-weight:500;letter-spacing:-.015em}
+[data-theme="editorial"] h3{font-weight:600;letter-spacing:-.005em}
+[data-theme="editorial"] .hero h1{max-width:17ch}
+[data-theme="editorial"] .hero h1 .grad{font-style:italic}
+[data-theme="editorial"] .eyebrow{border:0;padding:0}
+[data-theme="editorial"] .stats,[data-theme="editorial"] .nsband{background:transparent;border:0;border-top:1.5px solid var(--text);border-radius:0;gap:0}
+[data-theme="editorial"] .stat,[data-theme="editorial"] .nsband div{background:transparent;padding:22px 24px 0 0}
+[data-theme="editorial"] .stat b,[data-theme="editorial"] .nsband b,[data-theme="editorial"] .result b{font-weight:500;color:var(--text)}
+[data-theme="editorial"] .card{border:0;border-top:1px solid var(--line2);border-radius:0;padding:24px 0 10px}
+[data-theme="editorial"] .card:hover{border-color:var(--text)}
+[data-theme="editorial"] .proj.wide .result div{background:transparent;border:0;border-left:2px solid var(--accent);border-radius:0;padding:2px 0 2px 18px}
+[data-theme="editorial"] .icon{display:none}
+[data-theme="editorial"] .tag{border-radius:2px}
+[data-theme="editorial"] .step{border:0;border-top:1px solid var(--line2);border-radius:0;padding:22px 0}
+[data-theme="editorial"] .cbox{border:0;border-top:1.5px solid var(--text);border-radius:0;text-align:left;padding:52px 0 0}
+[data-theme="editorial"] .cbox h2,[data-theme="editorial"] .cbox p{margin-left:0}
+[data-theme="editorial"] .cbox .cta{justify-content:flex-start}
+[data-theme="editorial"] .res.soon{border:1px dashed var(--line2);padding:22px}
+
+
+/* ---- Editorial motion: hero entrance, drawing rules, hover detail ---- */
+@keyframes ed-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes ed-ink{from{background-size:0% 2px}to{background-size:100% 2px}}
+[data-theme="editorial"] .hero h1 .grad{background:linear-gradient(var(--accent),var(--accent)) left 96% / 100% 2px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding-bottom:.04em}
+[data-theme="editorial"] .btn svg{transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+[data-theme="editorial"] .btn:hover svg{transform:translateX(4px)}
+[data-theme="editorial"] .links a:not(.btn){background:linear-gradient(var(--accent),var(--accent)) left 100% / 0% 1.5px no-repeat;transition:background-size .3s cubic-bezier(.2,.7,.2,1),color .2s;padding-bottom:2px}
+[data-theme="editorial"] .links a:not(.btn):hover,[data-theme="editorial"] .links a:not(.btn):focus-visible{background-size:100% 1.5px;color:var(--text)}
+[data-theme="editorial"] .card{transition:border-color .25s,box-shadow .25s}
+[data-theme="editorial"] .card:hover{border-top-color:var(--accent);box-shadow:inset 0 1px 0 var(--accent)}
+[data-theme="editorial"] .card:hover h3{color:var(--accent);transition:color .25s}
+@media (prefers-reduced-motion:no-preference){
+  .motion[data-theme="editorial"] .hero .eyebrow,.motion[data-theme="editorial"] .hero h1,.motion[data-theme="editorial"] .hero .lead,.motion[data-theme="editorial"] .hero .cta{animation:ed-rise .55s cubic-bezier(.2,.7,.2,1) both}
+  .motion[data-theme="editorial"] .hero h1{animation-delay:.1s}
+  .motion[data-theme="editorial"] .hero .lead{animation-delay:.3s}
+  .motion[data-theme="editorial"] .hero .cta{animation-delay:.42s}
+  .motion[data-theme="editorial"] .hero h1 .grad{animation:ed-ink .5s .7s cubic-bezier(.4,0,.2,1) both}
+  /* rules draw left to right when their block scrolls into view */
+  .motion[data-theme="editorial"] .card.rv,.motion[data-theme="editorial"] .step.rv,.motion[data-theme="editorial"] .stats.rv,.motion[data-theme="editorial"] .nsband.rv,.motion[data-theme="editorial"] .cbox.rv{border-top-color:transparent;background-image:linear-gradient(var(--rule),var(--rule));background-repeat:no-repeat;background-position:left top;background-size:0% var(--rule-w);transition:background-size .7s cubic-bezier(.4,0,.2,1),border-color .25s,box-shadow .25s}
+  .motion[data-theme="editorial"] .rv.in{background-size:100% var(--rule-w)}
+  .motion[data-theme="editorial"] .card.rv.in:hover{border-top-color:var(--accent)}
+}
+[data-theme="editorial"] .card,[data-theme="editorial"] .step{--rule:var(--line2);--rule-w:1px}
+[data-theme="editorial"] .stats,[data-theme="editorial"] .nsband,[data-theme="editorial"] .cbox{--rule:var(--text);--rule-w:1.5px}
+@media (prefers-reduced-motion:reduce){[data-theme="editorial"] *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -272,7 +352,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <div class="hero">
   <div class="wrap">
     <span class="eyebrow rv"><span class="dot"></span>Head of Product · Fintech &amp; NetSuite · Toronto, Canada</span>
-    <h1 class="rv">I build fintech products that <span class="grad">businesses actually pay through.</span></h1>
+    <h1 class="rv"><span class="l1">I build fintech products that</span> <span class="grad">businesses actually pay through.</span></h1>
     <p class="lead rv">I'm Rishi Shah — a fintech product leader and NetSuite expert. I take embedded payments from first customer signal to general availability and own the P&amp;L after launch. Today, 1,000+ enterprise and mid-market customers process payments through the product I lead.</p>
     <div class="cta rv">
       <a href="#projects" class="btn primary">See my work
@@ -624,7 +704,9 @@ links.addEventListener('click', e => { if (e.target.closest('a')) { links.classL
 
 // reveal + counters
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce) document.documentElement.classList.add('motion');
 function count(el){
+  if (el.dataset.done) return; el.dataset.done = 1;
   const end = +el.dataset.count, t0 = performance.now(), dur = 1100;
   (function tick(t){
     const p = Math.min(1, (t - t0) / dur);
