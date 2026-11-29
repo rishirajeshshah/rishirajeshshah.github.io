@@ -21,8 +21,8 @@ SuitePayments and payment gateway integrations, SuiteBilling, Advanced Revenue M
 - AI-assisted SuiteScript migration: an AI audit that inventories a client's scripts and produces scoping documents for upgrades to SuiteScript 2.1.
 - Leads Elim's company AI Committee.
 
-## Open to
-Product leadership roles and select advisory work in embedded fintech, payments and NetSuite.
+## Topics
+Embedded payments in NetSuite, payment collections and reconciliation, and AI built natively on NetSuite.
 
 ## Links
 - [Website](https://rishirajeshshah.github.io/): full profile, projects and experience
